@@ -33,3 +33,7 @@ ro.prefetch_boot.enabled=true
 
 # Fontations
 debug.hwui.text.backend=2
+
+# RKP
+remote_provisioning.enable_rkpd=true
+remote_provisioning.hostname=remoteprovisioning.googleapis.com
