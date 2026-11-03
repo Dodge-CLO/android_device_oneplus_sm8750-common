@@ -85,4 +85,10 @@ void vendor_load_properties() {
             OverrideProperty("ro.product."s + partition + prop, value);
         }
     }
+
+    // Report the stock fingerprint from the vendor partition
+    auto fingerprint = GetProperty("ro.vendor.build.fingerprint", "");
+    if (!fingerprint.empty()) {
+        InitPropertySet("ro.build.fingerprint", fingerprint);
+    }
 }
