@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config>
+    <!-- Its search index breaks Settings search -->
+    <component-override package="com.oplus.aiunit">
+        <component class="com.oplus.aiunit.search.AIUnitSearchIndexProvider" enabled="false" />
+    </component-override>
+</config>
