@@ -20,9 +20,14 @@ cc_library_static {
 cc_library_static {
     name: "libpower_screen_notify_sm8750",
     srcs: ["screen-notify.cpp"],
-    shared_libs: ["libbinder_ndk"],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+    ],
     whole_static_libs: [
         "//hardware/oplus:vendor.oplus.hardware.charger-V1-ndk",
+        "//hardware/oplus:vendor.oplus.hardware.subsys-V5-ndk",
+        "//hardware/oplus:vendor.oplus.hardware.subsys_radio-V9-ndk",
     ],
     vendor: true,
 }
