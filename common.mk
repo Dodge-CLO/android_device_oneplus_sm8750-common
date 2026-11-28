@@ -151,6 +151,13 @@ PRODUCT_PACKAGES += \
     vendor.qti.hardware.display.demura-service \
     vendor.qti.hardware.display.snapalloc-impl
 
+# Doze
+ifneq ($(TARGET_IS_TABLET),true)
+PRODUCT_PACKAGES += \
+    OplusDoze \
+    OplusDozeResCommon
+endif
+
 # DRM
 PRODUCT_PACKAGES += duck_rkp
 
