@@ -48,7 +48,7 @@ pub const PRIMITIVES: [CompositePrimitive; 9] = [
 ];
 
 /// The effect library streams this effect (its get_supported_effects_mask() bit is set).
-fn streamable(effect: Effect) -> bool {
+pub fn streamable(effect: Effect) -> bool {
     (0..64).contains(&effect.0) && (ff::supported_effects_mask() >> effect.0) & 1 != 0
 }
 

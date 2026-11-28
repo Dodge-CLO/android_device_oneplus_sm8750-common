@@ -142,7 +142,9 @@ impl IVibrator for Vibrator {
         callback: &Strong<dyn IVibratorCallback>,
     ) -> binder::Result<i32> {
         let mut selected = self.cl_selected.lock().unwrap();
-        let use_cl = self.policy.as_ref().is_some_and(|p| p.perform_uses_cl(effect.0));
+        // The CL only plays CLICK..HEAVY_CLICK.
+        let use_cl = self.policy.as_ref().is_some_and(|p| p.perform_uses_cl(effect.0))
+            && (ol::EFFECTS.contains(&effect) || !ol::streamable(effect));
         if let Some(cl) = self.select_for_play(use_cl) {
             *selected = true;
             match cl.perform(effect, strength, callback) {
