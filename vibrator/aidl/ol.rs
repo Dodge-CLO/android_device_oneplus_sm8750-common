@@ -47,6 +47,11 @@ pub const PRIMITIVES: [CompositePrimitive; 9] = [
     CompositePrimitive::LOW_TICK,
 ];
 
+/// The effect library streams this effect (its get_supported_effects_mask() bit is set).
+fn streamable(effect: Effect) -> bool {
+    (0..64).contains(&effect.0) && (ff::supported_effects_mask() >> effect.0) & 1 != 0
+}
+
 pub fn magnitude(strength: EffectStrength) -> Option<EffectMagnitude> {
     match strength {
         EffectStrength::LIGHT => Some(EffectMagnitude::Light),
@@ -213,7 +218,7 @@ impl VibratorOl {
         strength: EffectStrength,
         callback: &Strong<dyn IVibratorCallback>,
     ) -> binder::Result<i32> {
-        if self.led.is_some() || !EFFECTS.contains(&effect) {
+        if self.led.is_some() || !streamable(effect) {
             return Err(unsupported());
         }
         let magnitude = magnitude(strength).ok_or_else(unsupported)?;
@@ -234,7 +239,7 @@ impl VibratorOl {
         if self.led.is_some() {
             return vec![];
         }
-        EFFECTS.to_vec()
+        (0..64).map(Effect).filter(|&e| streamable(e)).collect()
     }
 
     pub fn set_amplitude(&self, amplitude: f32) -> binder::Result<()> {

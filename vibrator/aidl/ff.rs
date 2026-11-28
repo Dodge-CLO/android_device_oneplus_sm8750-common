@@ -120,13 +120,41 @@ pub struct EffectStream {
     pub data: *const i8,
 }
 
+// effect.h `enum effect_play_kind`: what scale_effect_magnitude() is asked for.
+const PLAY_PERFORM: u32 = 0;
+const PLAY_PRIMITIVE: u32 = 1;
+const PLAY_ON: u32 = 2;
+const PLAY_ON_SHORT: u32 = 3;
+
 extern "C" {
     fn get_effect_stream(effect_id: u32) -> *const EffectStream;
+    fn get_supported_effects_mask() -> u64;
+    fn get_short_vibration_stream(duration_ms: u32) -> *const EffectStream;
+    fn scale_effect_magnitude(kind: u32, magnitude: i16, amplitude: f32) -> i16;
 }
 
 fn effect_stream(effect_id: u32) -> Option<&'static EffectStream> {
     // SAFETY: the effect library returns null or a pointer into its static tables.
     unsafe { get_effect_stream(effect_id).as_ref() }
+}
+
+/// Bit N set: the effect library can stream AOSP Effect N.
+pub fn supported_effects_mask() -> u64 {
+    // SAFETY: plain call into the effect library.
+    unsafe { get_supported_effects_mask() }
+}
+
+/// Prebaked waveform the effect library plays in place of a constant on(), if any.
+fn short_vibration_stream(duration_ms: u32) -> Option<&'static EffectStream> {
+    // SAFETY: the effect library returns null or a pointer to a stream it keeps alive.
+    unsafe { get_short_vibration_stream(duration_ms).as_ref() }
+        .filter(|s| !s.data.is_null() && s.length > 0)
+}
+
+/// Final FF magnitude from the effect library; `amplitude` < 0 means not applicable.
+fn scale_magnitude(kind: u32, magnitude: i16, amplitude: f32) -> i16 {
+    // SAFETY: plain call into the effect library.
+    unsafe { scale_effect_magnitude(kind, magnitude, amplitude) }.max(0)
 }
 
 /// Play length in ms of a waveform in the effect tables.
@@ -154,12 +182,18 @@ pub struct FfDevice {
     pub in_external_control: bool,
     current_id: i16,
     magnitude: i16,
+    /// The last setAmplitude() level, which on() starts from.
+    on_magnitude: i16,
+    /// on() is playing a waveform from short_vibration_stream().
+    short_on: bool,
 }
 
 /// What a played request asks the driver for.
+#[derive(Clone, Copy)]
 enum Request<'a> {
     Constant { length_ms: u32 },
     Effect { id: u32 },
+    Stream(&'static EffectStream),
     Fifo(&'a CustomFifo),
 }
 
@@ -173,6 +207,8 @@ impl FfDevice {
             in_external_control: false,
             current_id: -1,
             magnitude: STRONG_MAGNITUDE,
+            on_magnitude: STRONG_MAGNITUDE,
+            short_on: false,
         };
 
         let entries = match fs::read_dir(INPUT_DIR) {
@@ -221,10 +257,22 @@ impl FfDevice {
     }
 
     pub fn on(&mut self, timeout_ms: i32) -> Result<(), ()> {
-        self.play(Request::Constant { length_ms: timeout_ms.max(0) as u32 }).map(|_| ())
+        let length_ms = timeout_ms.max(0) as u32;
+        // The effect lib may turn a short pulse into a prebaked waveform, as stock does for
+        // one-shots up to ~100 ms. The framework follows on() with setAmplitude(), which
+        // reaches the playing stream as FF_GAIN.
+        if let Some(stream) = (length_ms > 0).then(|| short_vibration_stream(length_ms)).flatten() {
+            self.short_on = true;
+            self.magnitude = scale_magnitude(PLAY_ON_SHORT, STRONG_MAGNITUDE, -1.0);
+            return self.play(Request::Stream(stream)).map(|_| ());
+        }
+        self.short_on = false;
+        self.magnitude = scale_magnitude(PLAY_ON, self.on_magnitude, -1.0);
+        self.play(Request::Constant { length_ms }).map(|_| ())
     }
 
     pub fn off(&mut self) -> Result<(), ()> {
+        self.short_on = false;
         self.play(Request::Constant { length_ms: 0 }).map(|_| ())
     }
 
@@ -234,11 +282,12 @@ impl FfDevice {
             error!("effect id {effect_id} exceeds {MAX_PATTERN_ID}");
             return Err(());
         }
-        self.magnitude = match magnitude {
+        let magnitude = match magnitude {
             EffectMagnitude::Light => LIGHT_MAGNITUDE,
             EffectMagnitude::Medium => MEDIUM_MAGNITUDE,
             EffectMagnitude::Strong => STRONG_MAGNITUDE,
         };
+        self.magnitude = scale_magnitude(PLAY_PERFORM, magnitude, -1.0);
         self.play(Request::Effect { id: effect_id })
     }
 
@@ -252,7 +301,8 @@ impl FfDevice {
         if scale < PRIMITIVE_MIN_SCALE {
             return Ok(stream_length_ms(id).unwrap_or(0));
         }
-        self.magnitude = (scale * f32::from(STRONG_MAGNITUDE)) as i16;
+        let magnitude = (scale * f32::from(STRONG_MAGNITUDE)) as i16;
+        self.magnitude = scale_magnitude(PLAY_PRIMITIVE, magnitude, scale);
         self.play(Request::Effect { id }).inspect_err(|_| error!("Failed to play primitive {id}"))
     }
 
@@ -270,10 +320,14 @@ impl FfDevice {
 
     pub fn set_amplitude(&mut self, amplitude: u8) -> Result<(), ()> {
         let Some(file) = &self.file else { return Ok(()) };
-        let gain = i32::from(amplitude) * i32::from(STRONG_MAGNITUDE - LIGHT_MAGNITUDE) / 255
-            + i32::from(LIGHT_MAGNITUDE);
-        write_event(file, FF_GAIN, gain).map_err(|e| error!("write FF_GAIN failed: {e}"))?;
-        self.magnitude = gain as i16;
+        let level = (i32::from(amplitude) * i32::from(STRONG_MAGNITUDE - LIGHT_MAGNITUDE) / 255
+            + i32::from(LIGHT_MAGNITUDE)) as i16;
+        self.on_magnitude = level;
+        let kind = if self.short_on { PLAY_ON_SHORT } else { PLAY_ON };
+        let gain = scale_magnitude(kind, level, f32::from(amplitude) / 255.0);
+        write_event(file, FF_GAIN, i32::from(gain))
+            .map_err(|e| error!("write FF_GAIN failed: {e}"))?;
+        self.magnitude = gain;
         Ok(())
     }
 
@@ -310,9 +364,14 @@ impl FfDevice {
                 effect.u.constant = FfConstantEffect { level: self.magnitude, envelope: Default::default() };
                 effect.replay.length = length_ms.min(u16::MAX.into()) as u16;
             }
-            Request::Effect { id } => {
+            Request::Effect { .. } | Request::Stream(_) => {
+                let (id, found) = match request {
+                    Request::Stream(s) => (s.effect_id, Some(s)),
+                    Request::Effect { id } => (id, effect_stream(id)),
+                    _ => unreachable!(),
+                };
                 data[0] = id as i16;
-                stream = effect_stream(id);
+                stream = found;
                 let (custom_data, custom_len) = match stream {
                     Some(s) => (s as *const EffectStream as *mut i16, size_of::<EffectStream>()),
                     None => (data.as_mut_ptr(), size_of_val(&data)),
