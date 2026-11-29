@@ -451,7 +451,7 @@ odm/lib64/libc2filterplugin.so
 odm/lib64/libdolbydecoderprocessor.so
 odm/lib64/libdolbyeglcore.so
 odm/lib64/libdolbyencoderprocessor.so
-odm/lib64/libdolbyottcameracontrol.so
+odm/lib64/libdolbyottcameracontrol.so;MODULE_SUFFIX=_odm
 odm/lib64/libqcodec2_dolbydecoderfilter.so
 odm/lib64/libqcodec2_dolbyencoderfilter.so
 vendor/bin/hw/qconfigservice
