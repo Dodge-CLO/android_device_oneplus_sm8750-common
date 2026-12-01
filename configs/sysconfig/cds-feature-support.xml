@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The PenguinOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<config>
+    <feature name="com.google.ambient.streaming" />
+</config>
