@@ -402,6 +402,11 @@ pub fn is_mode_supported(mode: Mode) -> Option<bool> {
     }
 }
 
+extern "C" {
+    /// Tells vendor HALs without a Rust backend about the screen state.
+    fn power_ext_notify_screen(interactive: bool);
+}
+
 /// Returns true when the mode was handled here and the common handling must be skipped.
 pub fn set_mode(mode: Mode, enabled: bool) -> bool {
     match mode {
@@ -417,6 +422,8 @@ pub fn set_mode(mode: Mode, enabled: bool) -> bool {
             if let Some(idle) = IdleLimits::get() {
                 idle.set_screen_on(enabled);
             }
+            // SAFETY: a plain C function taking a bool, defined in screen-notify.cpp.
+            unsafe { power_ext_notify_screen(enabled) };
             false
         }
         Mode::LOW_POWER => {
