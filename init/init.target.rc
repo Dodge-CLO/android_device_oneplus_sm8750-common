@@ -76,6 +76,12 @@ on init
     chmod 0775 /dev/cpuset/surfaceflinger
     chmod 0664 /dev/cpuset/surfaceflinger/tasks
     chmod 0664 /dev/cpuset/surfaceflinger/cgroup.procs
+
+    # Keep memory reclaim and compaction off the prime cores
+    mkdir /dev/cpuset/kswapd-like
+    write /dev/cpuset/kswapd-like/cpus 0-5
+    write /dev/cpuset/kswapd-like/mems 0
+
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
     chown system system /sys/devices/platform/soc/1d84000.ufshc/auto_hibern8

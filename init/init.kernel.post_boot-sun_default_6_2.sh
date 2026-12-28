@@ -179,6 +179,9 @@ echo 128 > /proc/sys/kernel/sched_util_clamp_min_rt_default
 # cpuset parameters
 echo 0-5 > /dev/cpuset/background/cpus
 echo 0-5 > /dev/cpuset/system-background/cpus
+for pid in $(pgrep -x "kswapd0|kcompactd0"); do
+	echo $pid > /dev/cpuset/kswapd-like/tasks
+done
 
 
 # configure bus-dcvs
