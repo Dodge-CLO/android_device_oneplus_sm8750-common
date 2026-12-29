@@ -2,4 +2,4 @@
 r_dir_file(vendor_qti_init_shell, kernel)
 allow vendor_qti_init_shell kernel:process setsched;
 # pgrep looks at every process
-dontaudit vendor_qti_init_shell domain:file read;
+dontaudit vendor_qti_init_shell domain:dir { getattr search };
