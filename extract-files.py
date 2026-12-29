@@ -87,6 +87,11 @@ lib_fixups: lib_fixups_user_type = {
 blob_fixups: blob_fixups_user_type = {
     'vendor/bin/init.qti.kernel.sh': blob_fixup()
         .regex_replace(r'\nstart_msm_irqbalance\n', '\n'),
+    'vendor/etc/init/hw/init.qti.kernel.rc': blob_fixup()
+        .regex_replace(
+            r'(service kernel-post-boot .*\n(?:    .*\n)*?    group root system wakelock graphics)\n',
+            r'\1 readproc\n',
+        ),
     'vendor/lib64/vendor.qti.hardware.fm@1.0_vendor.so': blob_fixup().fix_soname(),
     'vendor/lib64/vendor.qti.hardware.fm-V1-ndk_vendor.so': blob_fixup().fix_soname(),
     'vendor/lib64/libbt-hidlclient.so': blob_fixup()
