@@ -1,5 +1,5 @@
 ## All proprietary files from this list, unless pinned and noted otherwise,
-## are from OnePlus 13 (CPH2649_17.0.1.202(EX01)).
+## are from OnePlus 13 (CPH2653_17.0.2.300(EX01)).
 
 # ACDBs
 vendor/etc/acdbdata/nn_vad_models/fai__3.0.0_0.0__eai_4.2_enpuv5.pmd
@@ -490,7 +490,6 @@ vendor/lib64/libqc2audio_hwaudiocodec.so|fb331358408524d3d4a9ead14c30bbaa739d381
 vendor/lib64/libqc2audio_platform.so|990d6d6d811465cbb6456066439ef4027a8ee4bf
 vendor/lib64/libqc2audio_swaudiocodec.so|82ff7b3e09fb5b6528d3f023b464d8a278c49d49
 vendor/lib64/libqc2audio_utils.so|0a45543758347103c498fa3759d8e061e1cf1de8
-vendor/lib64/libqc2vppfilter.so
 vendor/lib64/libqcodec2_base.so
 vendor/lib64/libqcodec2_basecodec.so
 vendor/lib64/libqcodec2_core.so
