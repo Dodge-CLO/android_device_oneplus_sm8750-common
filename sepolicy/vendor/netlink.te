@@ -1,0 +1,29 @@
+# Kernels from 6.13 on check nlmsg instead of nlmsg_read/nlmsg_write/nlmsg_readpriv.
+# Allow the messages which the older permissions of these domains already cover.
+allow {
+  hal_bluetooth_default
+  hal_tetheroffload
+  vendor_fstman
+  vendor_nicmd
+  vendor_qms
+  vendor_shsusrd
+} self:netlink_route_socket nlmsg;
+
+allowxperm {
+  hal_bluetooth_default
+  vendor_fstman
+  vendor_nicmd
+  vendor_shsusrd
+} self:netlink_route_socket nlmsg priv_route_socket_nlmsgs;
+
+allowxperm {
+  hal_tetheroffload
+  vendor_qms
+} self:netlink_route_socket nlmsg {
+  unpriv_route_socket_nlmsgs
+  RTM_GETLINK
+  RTM_GETNEIGH
+  RTM_GETNEIGHTBL
+};
+
+allow vendor_nicmd self:netlink_xfrm_socket nlmsg;
