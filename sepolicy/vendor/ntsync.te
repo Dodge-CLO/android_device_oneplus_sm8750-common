@@ -1,0 +1,3 @@
+# Windows sync primitives for Wine based apps
+type ntsync_device, dev_type, mlstrustedobject;
+allow untrusted_app_all ntsync_device:chr_file rw_file_perms;
